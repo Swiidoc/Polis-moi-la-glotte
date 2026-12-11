@@ -1,2 +1,11 @@
+# Fichiers système
 .DS_Store
+Thumbs.db
+# Dépendances et outils locaux
 node_modules/
+# Secrets : ne JAMAIS publier
+.env
+.env.*
+*.key
+*.pem
+secrets*
