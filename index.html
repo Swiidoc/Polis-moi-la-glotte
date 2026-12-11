@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>¡Vamos! Espagnol BTS</title>
+<meta name="claude:search" content="Application d'apprentissage de l'espagnol de A1 à C2, pensée pour l'épreuve facultative du BTS SIO. On y passe un test de niveau CECRL, on suit des cours et des fiches de révision colorées, on fait des exercices ludiques façon Duolingo et on s'entraîne à l'oral avec un professeur IA. Interface colorée avec parcours, points d'expérience, série de jours et badges.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#e63b2e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="¡Vamos!">
+</head>
+<body>
+<div id="app">
+  <nav class="nav" id="nav" aria-label="Navigation principale">
+    <div class="brand"><span class="logo" aria-hidden="true">¡V!</span><span>¡Vamos!</span></div>
+    <a href="#inicio" data-r="inicio"><span class="ni" aria-hidden="true">🏠</span><span>Accueil</span></a>
+    <a href="#parcours" data-r="parcours"><span class="ni" aria-hidden="true">🗺️</span><span>Parcours</span></a>
+    <a href="#cours" data-r="cours"><span class="ni" aria-hidden="true">📚</span><span>Cours</span></a>
+    <a href="#fiches" data-r="fiches"><span class="ni" aria-hidden="true">🗂️</span><span>Fiches</span></a>
+    <a href="#practicar" data-r="practicar"><span class="ni" aria-hidden="true">🎯</span><span>S'entraîner</span></a>
+    <a href="#profe" data-r="profe"><span class="ni" aria-hidden="true">🧑‍🏫</span><span>Prof IA</span></a>
+    <a href="#perfil" data-r="perfil" class="nav-perfil"><span class="ni" aria-hidden="true">👤</span><span>Profil</span></a>
+  </nav>
+  <div class="main">
+    <header class="top" id="top"></header>
+    <main id="view" tabindex="-1"><p class="loading">Chargement…</p></main>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="js/config.js"></script>
+<script src="vendor/supabase.js"></script>
+<script src="js/conjugator.js"></script>
+<script src="data/a1.js"></script>
+<script src="data/a2.js"></script>
+<script src="data/b1.js"></script>
+<script src="data/b2c.js"></script>
+<script src="data/vocab.js"></script>
+<script src="data/textos.js"></script>
+<script src="data/test.js"></script>
+<script src="data/escenarios.js"></script>
+<script src="data/examen.js"></script>
+<script src="js/services.js"></script>
+<script src="js/live.js"></script>
+<script src="js/exercises.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
