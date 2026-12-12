@@ -1,4 +1,4 @@
-# ¡Vamos! — Apprendre l'espagnol pour le BTS SIO
+# Polis moi la glotte — Apprendre l'espagnol pour le BTS SIO
 
 Application gratuite pour apprendre l'espagnol du niveau **A1 au C2**, pensée pour préparer
 l'**épreuve facultative de LV2 du BTS SIO** (oral de 20 min, niveau B1). Elle fonctionne sur

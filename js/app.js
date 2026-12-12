@@ -1,5 +1,5 @@
 /* =====================================================================
-   ¡Vamos! — application principale
+   Polis moi la glotte — application principale
    Écrans : accueil, parcours, cours, fiches, entraînement, prof IA, profil
    ===================================================================== */
 (function (G) {
