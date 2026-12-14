@@ -107,23 +107,27 @@
       const num = (v, def, max) => { v = Number(v); return Number.isFinite(v) ? Math.min(Math.max(0, v), max) : def; };
       const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
       const day = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null;
+      // Garde-fous : clés piégées (« __proto__ »…) ignorées, nombre d'entrées et longueur des textes limités
+      // (une sauvegarde géante pourrait sinon saturer le stockage du téléphone).
+      const BAD = new Set(['__proto__', 'constructor', 'prototype']);
+      const each = (v, max, fn) => Object.entries(obj(v)).filter(([k]) => !BAD.has(k) && k.length <= 200).slice(0, max).forEach(([k, x]) => fn(k, x));
       const out = Object.assign({}, d);
       out.v = 1;
       out.updated = num(o.updated, 0, 1e15);
       out.level = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].includes(o.level) ? o.level : null;
       out.testDone = o.testDone === true;
-      out.testScores = o.testScores && typeof o.testScores === 'object' ? JSON.parse(JSON.stringify(o.testScores)) : null;
+      out.testScores = null; if (o.testScores && typeof o.testScores === 'object') { out.testScores = {}; each(o.testScores, 20, (k, v) => { out.testScores[k] = num(v, 0, 1e6); }); }
       out.xp = Math.round(num(o.xp, 0, 1e9));
       out.streak = Math.round(num(o.streak, 0, 1e5));
       out.lastDay = day(o.lastDay);
       out.goal = [5, 10, 15, 20, 30].includes(+o.goal) ? +o.goal : d.goal;
       out.canSpeak = o.canSpeak !== false;
-      out.days = {}; Object.entries(obj(o.days)).forEach(([k, v]) => { if (day(k)) out.days[k] = Math.round(num(v, 0, 1e6)); });
-      out.lessons = {}; Object.entries(obj(o.lessons)).forEach(([k, v]) => { v = obj(v); out.lessons[String(k)] = { stars: Math.round(num(v.stars, 0, 3)), date: day(v.date) }; });
-      out.badges = {}; Object.entries(obj(o.badges)).forEach(([k, v]) => { out.badges[String(k)] = day(v) || true; });
-      out.srs = {}; Object.entries(obj(o.srs)).forEach(([k, v]) => { v = obj(v); out.srs[String(k)] = { box: Math.round(num(v.box, 1, 6)) || 1, due: day(v.due) || '1970-01-01', fr: String(v.fr == null ? '' : v.fr) }; });
+      out.days = {}; each(o.days, 4000, (k, v) => { if (day(k)) out.days[k] = Math.round(num(v, 0, 1e6)); });
+      out.lessons = {}; each(o.lessons, 3000, (k, v) => { v = obj(v); out.lessons[String(k)] = { stars: Math.round(num(v.stars, 0, 3)), date: day(v.date) }; });
+      out.badges = {}; each(o.badges, 200, (k, v) => { out.badges[String(k)] = day(v) || true; });
+      out.srs = {}; each(o.srs, 6000, (k, v) => { v = obj(v); out.srs[String(k)] = { box: Math.round(num(v.box, 1, 6)) || 1, due: day(v.due) || '1970-01-01', fr: String(v.fr == null ? '' : v.fr).slice(0, 300) }; });
       out.stats = {}; Object.keys(d.stats).forEach(k => { out.stats[k] = Math.round(num(obj(o.stats)[k], 0, 1e9)); });
-      out.history = Array.isArray(o.history) ? o.history.filter(x => typeof x === 'string').slice(-200) : [];
+      out.history = Array.isArray(o.history) ? o.history.filter(x => typeof x === 'string' && x.length <= 100).slice(-200) : [];
       return out;
     },
     load() {
@@ -165,7 +169,7 @@
       if (!this.supabaseReady()) return false;
       try {
         if (!this.sb) {
-          this.sb = G.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY, { auth: { persistSession: true, detectSessionInUrl: true } });
+          this.sb = G.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY, { auth: { persistSession: true, detectSessionInUrl: true, flowType: 'pkce' } });
           this.sb.auth.onAuthStateChange((ev, session) => {
             const id = session && session.user ? session.user.id : null;
             setTimeout(() => {
