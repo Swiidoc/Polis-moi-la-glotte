@@ -99,11 +99,37 @@
       return { v: 1, updated: 0, level: null, testDone: false, testScores: null, xp: 0, streak: 0, lastDay: null,
         days: {}, goal: 10, lessons: {}, srs: {}, badges: {}, canSpeak: true, stats: { ex: 0, ok: 0, convs: 0, sims: 0, writes: 0 }, history: [] };
     },
+    /* Sécurité : nettoie une progression venue de l'extérieur (sauvegarde collée, synchro en ligne,
+       stockage local modifié). Chaque champ reprend son type attendu : un texte piégé (du code HTML
+       caché dans « level », par exemple) ne peut donc jamais être affiché comme du code dans l'appli. */
+    sanitize(raw) {
+      const d = this.defaults(), o = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+      const num = (v, def, max) => { v = Number(v); return Number.isFinite(v) ? Math.min(Math.max(0, v), max) : def; };
+      const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+      const day = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null;
+      const out = Object.assign({}, d);
+      out.v = 1;
+      out.updated = num(o.updated, 0, 1e15);
+      out.level = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].includes(o.level) ? o.level : null;
+      out.testDone = o.testDone === true;
+      out.testScores = o.testScores && typeof o.testScores === 'object' ? JSON.parse(JSON.stringify(o.testScores)) : null;
+      out.xp = Math.round(num(o.xp, 0, 1e9));
+      out.streak = Math.round(num(o.streak, 0, 1e5));
+      out.lastDay = day(o.lastDay);
+      out.goal = [5, 10, 15, 20, 30].includes(+o.goal) ? +o.goal : d.goal;
+      out.canSpeak = o.canSpeak !== false;
+      out.days = {}; Object.entries(obj(o.days)).forEach(([k, v]) => { if (day(k)) out.days[k] = Math.round(num(v, 0, 1e6)); });
+      out.lessons = {}; Object.entries(obj(o.lessons)).forEach(([k, v]) => { v = obj(v); out.lessons[String(k)] = { stars: Math.round(num(v.stars, 0, 3)), date: day(v.date) }; });
+      out.badges = {}; Object.entries(obj(o.badges)).forEach(([k, v]) => { out.badges[String(k)] = day(v) || true; });
+      out.srs = {}; Object.entries(obj(o.srs)).forEach(([k, v]) => { v = obj(v); out.srs[String(k)] = { box: Math.round(num(v.box, 1, 6)) || 1, due: day(v.due) || '1970-01-01', fr: String(v.fr == null ? '' : v.fr) }; });
+      out.stats = {}; Object.keys(d.stats).forEach(k => { out.stats[k] = Math.round(num(obj(o.stats)[k], 0, 1e9)); });
+      out.history = Array.isArray(o.history) ? o.history.filter(x => typeof x === 'string').slice(-200) : [];
+      return out;
+    },
     load() {
       let s = null;
       try { s = JSON.parse(localStorage.getItem(LS) || 'null'); } catch (e) {}
-      this.state = Object.assign(this.defaults(), s || {});
-      this.state.stats = Object.assign(this.defaults().stats, this.state.stats || {});
+      this.state = this.sanitize(s);
       return this.state;
     },
     onChange(fn) { this.listeners.push(fn); },
@@ -128,7 +154,7 @@
     },
     merge(remote) {
       if (remote && (remote.updated || 0) > (this.state.updated || 0)) {
-        this.state = Object.assign(this.defaults(), JSON.parse(JSON.stringify(remote)));
+        this.state = this.sanitize(JSON.parse(JSON.stringify(remote)));
         try { localStorage.setItem(LS, JSON.stringify(this.state)); } catch (e) {}
         this.listeners.forEach(f => f('remote'));
       } else if ((this.state.updated || 0) > ((remote && remote.updated) || 0)) { this.push(); }

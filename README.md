@@ -58,3 +58,15 @@ ta voix et la fait transcrire par Gemini. Tu peux aussi utiliser la touche 🎤 
 - `js/config.js` : adresse et clé **publique** Supabase. La clé Gemini n'est jamais dans le code.
 - `supabase.sql` : la table et les règles de sécurité à créer dans Supabase.
 - La même appli fonctionne aussi comme artefact dans Claude : elle utilise alors l'IA, la voix et la sauvegarde de Claude.
+
+## Sécurité
+
+- **Ta clé Gemini** reste uniquement dans ton navigateur (stockage local de l'appareil). Elle n'est jamais
+  envoyée ailleurs que chez Google, et n'apparaît ni dans le code ni sur GitHub.
+- **Politique de sécurité du contenu** (dans `index.html`) : la page ne peut charger du code que depuis ce site,
+  et ne peut contacter que Google (Gemini, polices) et Supabase. Un script piégé venu d'ailleurs est bloqué.
+- **Sauvegardes collées et synchro** : toute progression qui arrive de l'extérieur est nettoyée avant d'être affichée.
+- **Supabase** : chaque compte ne peut lire et modifier que sa propre progression (règles « RLS » dans `supabase.sql`).
+- **Conseils** : crée ta clé Gemini dans un projet Google **sans moyen de paiement** (ainsi, même volée, elle ne peut rien
+  te coûter) ; ne publie jamais d'autre appli expérimentale sur `swiidoc.github.io`, car toutes les applis de cette adresse
+  partagent le même stockage local que celle-ci.

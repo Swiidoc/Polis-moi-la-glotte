@@ -1,11 +1,28 @@
 # Fichiers système
 .DS_Store
 Thumbs.db
-# Dépendances et outils locaux
+desktop.ini
+# Éditeurs et outils locaux
+.vscode/
+.idea/
+*.swp
+*.log
 node_modules/
+.claude/settings.local.json
 # Secrets : ne JAMAIS publier
 .env
 .env.*
 *.key
 *.pem
+*.p12
+*.pfx
+*.crt
+id_rsa*
+id_ed25519*
 secrets*
+credentials*
+*.local.js
+*.local.json
+# Outils Supabase en local (contiennent parfois des jetons)
+supabase/.temp/
+supabase/.branches/
