@@ -256,6 +256,13 @@
     },
     /* Connexion par code à 6 chiffres reçu par e-mail : indispensable sur iPhone quand l'appli est
        installée sur l'écran d'accueil (le lien de l'e-mail s'ouvre dans Safari, pas dans l'appli). */
+    /* Connexion par e-mail + mot de passe : aucun e-mail à envoyer (pas besoin de SMTP),
+       et ça marche aussi dans l'appli installée sur l'écran d'accueil de l'iPhone. */
+    async signInPassword(email, password) {
+      const { data, error } = await this.sb.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      if (data && data.session) { this.uid = data.session.user.id; this.email = data.session.user.email; await this.pull(); }
+    },
     async verifyCode(email, code) {
       const { data, error } = await this.sb.auth.verifyOtp({ email, token: code, type: 'email' });
       if (error) throw error;
