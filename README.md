@@ -66,6 +66,9 @@ ta voix et la fait transcrire par Gemini. Tu peux aussi utiliser la touche 🎤 
 - **Politique de sécurité du contenu** (dans `index.html`) : la page ne peut charger du code que depuis ce site,
   et ne peut contacter que Google (Gemini, polices) et Supabase. Un script piégé venu d'ailleurs est bloqué.
 - **Sauvegardes collées et synchro** : toute progression qui arrive de l'extérieur est nettoyée avant d'être affichée.
+- **Micro** : il est coupé dès que tu quittes un écran (appel en direct, dictée), même si tu raccroches pendant que le navigateur demande l'autorisation.
+- **Anti-piège** : l'appli refuse de s'afficher cachée dans la page d'un autre site.
+- **Bibliothèque Supabase** (`vendor/supabase.js`, version 2.119.2) : identique à la version officielle, aucune faille connue.
 - **Supabase** : chaque compte ne peut lire et modifier que sa propre progression (règles « RLS » dans `supabase.sql`).
 - **Conseils** : crée ta clé Gemini dans un projet Google **sans moyen de paiement** (ainsi, même volée, elle ne peut rien
   te coûter) ; ne publie jamais d'autre appli expérimentale sur `swiidoc.github.io`, car toutes les applis de cette adresse

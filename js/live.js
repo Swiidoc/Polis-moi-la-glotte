@@ -58,14 +58,17 @@
           h.onState && h.onState('connecting');
           s.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
         } catch (e) { return fail('not_granted', 'Micro refusé'); }
+        // Vie privée : si on a raccroché pendant que le navigateur demandait le micro, on le rend aussitôt.
+        if (s.closed) { s.stream.getTracks().forEach(t => t.stop()); return; }
         try {
           const url = URL.createObjectURL(new Blob([WORKLET], { type: 'application/javascript' }));
-          await s.ctx.audioWorklet.addModule(url);
+          try { await s.ctx.audioWorklet.addModule(url); } finally { URL.revokeObjectURL(url); }
           const src = s.ctx.createMediaStreamSource(s.stream);
           s.node = new AudioWorkletNode(s.ctx, 'cap');
           const mute = s.ctx.createGain(); mute.gain.value = 0;
           src.connect(s.node); s.node.connect(mute); mute.connect(s.ctx.destination);
         } catch (e) { return fail('audio', 'Audio indisponible'); }
+        if (s.closed) return;
         const model = G.Gemini.live || 'gemini-3.8-live';
         s.ws = new WebSocket(WS + '?key=' + encodeURIComponent(G.Gemini.key()));
         s.ws.onopen = () => {
