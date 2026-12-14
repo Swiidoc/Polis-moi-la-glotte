@@ -40,7 +40,7 @@ window.LESSONS.push(
     { t: 'qcm', q: 'Comment écrire « Comment ça va ? » correctement ?', a: ['¿Qué tal?', 'Qué tal?', '?Qué tal¿'], c: 0 },
     { t: 'ecoute', es: 'jefe', q: 'Écris le mot que tu entends', a: ['jefe'] },
     { t: 'ecoute', es: 'España', q: 'Écris le mot que tu entends', a: ['españa'] },
-    { t: 'parler', es: 'Hola, me llamo Corentin.', fr: 'Bonjour, je m\'appelle Corentin.' },
+    { t: 'parler', es: 'Hola, me llamo Lucas.', fr: 'Bonjour, je m\'appelle Lucas.' },
     { t: 'parler', es: 'La red funciona.', fr: 'Le réseau fonctionne.' }
   ]
 },
@@ -57,7 +57,7 @@ window.LESSONS.push(
       ['<g>¿Qué tal?</g>', 'Comment ça va ?', 'familier'],
       ['<g>¿Cómo está usted?</g>', 'Comment allez-vous ?', 'poli (vouvoiement)']
     ] },
-    { h: 'Se présenter', p: '<g>Me llamo</g> Corentin. (Je m\'appelle…)<br><g>Tengo</g> veinte años. (J\'ai 20 ans.)<br><g>Soy</g> francés / francesa. (Je suis français·e.)<br><g>Vivo en</g> Francia. (J\'habite en France.)<br><g>Estudio</g> informática. (J\'étudie l\'informatique.)<br><g>Soy estudiante de</g> BTS. (Je suis étudiant en BTS.)' },
+    { h: 'Se présenter', p: '<g>Me llamo</g> Lucas. (Je m\'appelle…)<br><g>Tengo</g> veinte años. (J\'ai 20 ans.)<br><g>Soy</g> francés / francesa. (Je suis français·e.)<br><g>Vivo en</g> Francia. (J\'habite en France.)<br><g>Estudio</g> informática. (J\'étudie l\'informatique.)<br><g>Soy estudiante de</g> BTS. (Je suis étudiant en BTS.)' },
     { h: 'Tutoiement et vouvoiement', p: '<b>tú</b> = tu (amis, collègues du même âge). <b>usted</b> = vous de politesse : il se conjugue <y>comme « él / ella »</y> (3e personne). <g>¿Cómo se llama usted?</g> = Comment vous appelez-vous ?' },
     { tip: 'En Espagne, on tutoie vite, même au travail. En entretien ou avec un client, commence par <b>usted</b>.' }
   ],
@@ -71,11 +71,11 @@ window.LESSONS.push(
     { t: 'qcm', q: 'Il est 16 h. Tu dis :', a: ['Buenas tardes', 'Buenos días', 'Buenas noches'], c: 0 },
     { t: 'qcm', q: '« J\'ai 20 ans » se dit :', a: ['Tengo veinte años', 'Soy veinte años', 'Estoy veinte años'], c: 0, e: 'L\'âge se dit avec <b>tener</b>.' },
     { t: 'paires', pairs: [['Hola', 'Salut'], ['Adiós', 'Au revoir'], ['Me llamo', 'Je m\'appelle'], ['Vivo en', 'J\'habite à'], ['Hasta luego', 'À plus tard']] },
-    { t: 'ordre', fr: 'Je m\'appelle Corentin et je suis étudiant.', es: 'Me llamo Corentin y soy estudiante' },
+    { t: 'ordre', fr: 'Je m\'appelle Lucas et je suis étudiant.', es: 'Me llamo Lucas y soy estudiante' },
     { t: 'trou', q: '¿Cómo ___ llama usted?', a: ['se'], fr: 'Comment vous appelez-vous ?' },
     { t: 'traduire', fr: 'J\'habite en France.', a: ['vivo en francia'] },
     { t: 'ecoute', es: 'Buenos días, ¿cómo está usted?', q: 'Que dit la personne ?', choices: ['Bonjour, comment allez-vous ?', 'Bonsoir, comment t\'appelles-tu ?', 'Au revoir, à demain !'], c: 0 },
-    { t: 'parler', es: 'Me llamo Corentin, tengo veinte años y estudio informática.', fr: 'Je m\'appelle Corentin, j\'ai 20 ans et j\'étudie l\'informatique.' }
+    { t: 'parler', es: 'Me llamo Lucas, tengo veinte años y estudio informática.', fr: 'Je m\'appelle Lucas, j\'ai 20 ans et j\'étudie l\'informatique.' }
   ]
 },
 {

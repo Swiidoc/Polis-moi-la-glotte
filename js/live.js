@@ -6,15 +6,6 @@
 (function (G) {
   const WS = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent';
 
-  // Petit programme audio qui tourne à part : réduit le micro à 16 kHz, en entiers 16 bits.
-  const WORKLET = `class Cap extends AudioWorkletProcessor{
-    constructor(){super();this.ratio=sampleRate/16000;this.t=0;this.out=[];}
-    process(inputs){const x=inputs[0]&&inputs[0][0];if(!x)return true;let peak=0;
-      for(let i=0;i<x.length;i++){const v=x[i];if(Math.abs(v)>peak)peak=Math.abs(v);this.t+=1;
-        if(this.t>=this.ratio){this.t-=this.ratio;const s=Math.max(-1,Math.min(1,v));this.out.push(s<0?s*32768:s*32767);}}
-      if(this.out.length>=1600){const a=new Int16Array(this.out);this.out=[];this.port.postMessage({pcm:a.buffer,peak},[a.buffer]);}
-      return true;}}
-    registerProcessor('cap',Cap);`;
 
   function b64(buf) {
     const u = new Uint8Array(buf); let s = '';
@@ -61,8 +52,7 @@
         // Vie privée : si on a raccroché pendant que le navigateur demandait le micro, on le rend aussitôt.
         if (s.closed) { s.stream.getTracks().forEach(t => t.stop()); return; }
         try {
-          const url = URL.createObjectURL(new Blob([WORKLET], { type: 'application/javascript' }));
-          try { await s.ctx.audioWorklet.addModule(url); } finally { URL.revokeObjectURL(url); }
+          await s.ctx.audioWorklet.addModule('js/worklet.js');
           const src = s.ctx.createMediaStreamSource(s.stream);
           s.node = new AudioWorkletNode(s.ctx, 'cap');
           const mute = s.ctx.createGain(); mute.gain.value = 0;

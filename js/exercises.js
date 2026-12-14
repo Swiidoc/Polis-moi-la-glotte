@@ -259,7 +259,7 @@
         if (!G.AI.ready) { fb.innerHTML = '<div class="fb">L\'IA n\'est pas disponible pour corriger. Relis-toi : accords, accents, conjugaisons.</div>'; return { ok: true, note: 'Texte enregistré' }; }
         fb.innerHTML = '<div class="fb">⏳ Le prof corrige ton texte…</div>';
         try {
-          const r = await G.AI.json('Tu es professeur d\'espagnol pour un étudiant français de BTS SIO (objectif B1). Consigne : "' + ex.q + '". Texte de l\'étudiant : """' + ta.value + '""". Corrige. JSON : {"niveau":"A1|A2|B1|B2|C1|C2","note":nombre sur 20,"corrige":"texte corrigé en espagnol","erreurs":[{"faute":"...","correction":"...","explication":"en français, courte"}],"bravo":"un point fort en français","conseil":"un conseil en français"}');
+          const r = await G.AI.json('Tu es professeur d\'espagnol pour un étudiant francophone (objectif B1). Consigne : "' + ex.q + '". Texte de l\'étudiant : """' + ta.value + '""". Corrige. JSON : {"niveau":"A1|A2|B1|B2|C1|C2","note":nombre sur 20,"corrige":"texte corrigé en espagnol","erreurs":[{"faute":"...","correction":"...","explication":"en français, courte"}],"bravo":"un point fort en français","conseil":"un conseil en français"}');
           G.App && G.App.showWriteFeedback(fb, r);
           G.Store.state.stats.writes++;
           return { ok: (r.note || 0) >= 10, note: 'Note : ' + (r.note ?? '?') + '/20 · niveau ' + (r.niveau || '?') };

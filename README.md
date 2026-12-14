@@ -67,6 +67,10 @@ ta voix et la fait transcrire par Gemini. Tu peux aussi utiliser la touche 🎤 
   et ne peut contacter que Google (Gemini, polices) et Supabase. Un script piégé venu d'ailleurs est bloqué.
 - **Sauvegardes collées et synchro** : toute progression qui arrive de l'extérieur est nettoyée avant d'être affichée.
 - **Micro** : il est coupé dès que tu quittes un écran (appel en direct, dictée), même si tu raccroches pendant que le navigateur demande l'autorisation.
+- **Aucun service tiers pour l'affichage** : les polices Sora et Inter sont hébergées avec l'appli (`fonts/`, licence OFL),
+  donc l'ouverture de l'appli ne contacte plus Google. Seules l'IA (quand tu l'utilises) et Supabase passent par internet.
+- **Sauvegardes** : une sauvegarde collée est vérifiée champ par champ, limitée en taille, et les noms piégés (`__proto__`…) sont ignorés.
+- **Connexion Supabase** : lien magique en mode PKCE (le lien ne marche que dans le navigateur qui l'a demandé).
 - **Anti-piège** : l'appli refuse de s'afficher cachée dans la page d'un autre site.
 - **Bibliothèque Supabase** (`vendor/supabase.js`, version 2.119.2) : identique à la version officielle, aucune faille connue.
 - **Supabase** : chaque compte ne peut lire et modifier que sa propre progression (règles « RLS » dans `supabase.sql`).
