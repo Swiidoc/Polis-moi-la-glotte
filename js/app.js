@@ -842,6 +842,11 @@
   /* Fonctions Claude (chargées après l'affichage) */
   AI.init().then(() => { if (AI.ready && view.querySelector('.aioff') && !(view.querySelector('textarea') || {}).value) route(); });
   Voice.init();
-  if (!G.IN_CLAUDE && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (!G.IN_CLAUDE && 'serviceWorker' in navigator && location.protocol === 'https:') {
+    // Quand une nouvelle version de l'appli est en ligne, on recharge la page une fois pour l'afficher tout de suite.
+    const hadSW = !!navigator.serviceWorker.controller; let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadSW && !reloaded) { reloaded = true; location.reload(); } });
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
+  }
   Store.initCloud().then(ok => { const el = $('#sync'); if (el) el.innerHTML = syncText(); });
 })(window);
