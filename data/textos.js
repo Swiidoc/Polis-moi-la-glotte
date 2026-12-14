@@ -37,10 +37,10 @@ window.TEXTOS = [
       { q: 'Quelle est la solution ?', a: ['Un technicien viendra demain matin', 'Changer d\'ordinateur', 'Rappeler dans une heure'], c: 0 }
     ] },
   { id: 't-a2-correo', level: 'A2', kind: 'texte', title: 'Un correo de tu tutora',
-    lines: [['', 'Hola, Corentin: Te escribo para recordarte que mañana tenemos la reunión con el cliente a las diez. Por favor, prepara una pequeña presentación sobre la nueva red wifi que instalaste la semana pasada. No es necesario que sea muy larga: cinco minutos son suficientes. Si tienes alguna duda, llámame esta tarde. Un saludo, Marta']],
+    lines: [['', 'Hola, Lucas: Te escribo para recordarte que mañana tenemos la reunión con el cliente a las diez. Por favor, prepara una pequeña presentación sobre la nueva red wifi que instalaste la semana pasada. No es necesario que sea muy larga: cinco minutos son suficientes. Si tienes alguna duda, llámame esta tarde. Un saludo, Marta']],
     q: [
       { q: 'Quand est la réunion ?', a: ['Demain à 10 h', 'Aujourd\'hui à 10 h', 'Demain à 12 h'], c: 0 },
-      { q: 'Que doit préparer Corentin ?', a: ['Une présentation sur le wifi', 'Un devis', 'Un rapport de stage'], c: 0 },
+      { q: 'Que doit préparer Lucas ?', a: ['Une présentation sur le wifi', 'Un devis', 'Un rapport de stage'], c: 0 },
       { q: 'Combien de temps doit durer la présentation ?', a: ['5 minutes', '15 minutes', '1 heure'], c: 0 }
     ] },
   { id: 't-b1-teletrabajo', level: 'B1', kind: 'texte', title: 'El teletrabajo en España', exam: true,
