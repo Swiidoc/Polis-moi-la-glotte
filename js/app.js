@@ -6,6 +6,14 @@
   const { U, EX, Store, AI, Voice } = G;
   const $ = (s, el = document) => el.querySelector(s);
   const view = $('#view');
+  /* Sécurité : l'appli refuse d'être affichée cachée dans la page d'un autre site (« clickjacking » :
+     un site piégé pourrait te faire cliquer sans le voir sur « Retirer la clé » ou « Tout effacer »).
+     Exception : la version artefact Claude, qui est normalement affichée dans un cadre. */
+  let framed = true; try { framed = G.top !== G.self; } catch (e) {}
+  if (framed && !G.IN_CLAUDE) {
+    document.body.innerHTML = '<p style="font:16px system-ui;padding:24px">Pour ta sécurité, ouvre l\'appli directement : <a href="' + location.href.split('#')[0].replace(/"/g, '%22') + '" target="_blank" rel="noopener">Polis moi la glotte</a></p>';
+    return;
+  }
   const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
   const LVL_TXT = {
     A1: 'Découverte : tu comprends et utilises des expressions familières et simples.',
@@ -89,7 +97,15 @@
     $('#modeBtn').onclick = () => { S.canSpeak = !S.canSpeak; save(); toast(S.canSpeak ? '🎙️ Exercices oraux activés' : '🔇 Les exercices oraux sont remplacés par de l\'écrit'); };
   }
   function setNav(r) { document.querySelectorAll('.nav a').forEach(a => a.classList.toggle('on', a.dataset.r === r)); }
-  function page(html, nav) { Voice.stop(); activeScreen = false; current = null; view.innerHTML = html; setNav(nav); view.scrollTop = 0; scrollTo(0, 0); bindSay(view); }
+  /* Sécurité / vie privée : quand on quitte un écran, on coupe le micro et l'appel en direct.
+     Sans ça, un appel lancé puis abandonné via le menu continuait d'envoyer le micro à Gemini. */
+  let leaveFn = null;
+  const onLeave = f => { leaveFn = f; };
+  function leave() {
+    try { if (Voice.listening()) Voice.stopListening(); } catch (e) {}
+    if (leaveFn) { const f = leaveFn; leaveFn = null; try { f(); } catch (e) {} }
+  }
+  function page(html, nav) { leave(); Voice.stop(); activeScreen = false; current = null; view.innerHTML = html; setNav(nav); view.scrollTop = 0; scrollTo(0, 0); bindSay(view); }
   function bindSay(el) { el.querySelectorAll('[data-say]').forEach(b => b.onclick = e => { e.stopPropagation(); Voice.say(b.dataset.say).catch(() => {}); }); }
   const back = (label, hash) => '<button class="btn ghost sm" type="button" data-go="' + U.esc(hash) + '">← ' + label + '</button>';
   // Boutons « Retour » : un seul écouteur pour toute l'appli (pas de code JavaScript écrit dans le HTML, ce qui permet une politique de sécurité stricte).
@@ -579,6 +595,7 @@
       (o.evaluate ? '<div class="row"><button class="btn pri" type="button" id="ev" hidden>Évaluer ma conversation</button></div>' : ''), 'practicar');
     activeScreen = true;
     const chat = $('#chat'), st = $('#st'), av = $('#av');
+    onLeave(() => { if (call) { call.stop(); call = null; } clearInterval(tick); });
     let liveUser = null, liveAI = null;
     const draw = () => {
       const all = msgs.concat(liveUser ? [{ role: 'user', content: liveUser, live: 1 }] : [], liveAI ? [{ role: 'assistant', content: liveAI, live: 1 }] : []);
@@ -798,7 +815,10 @@
     const h = location.hash.slice(1) || 'inicio';
     if (h.startsWith('l-')) return openLesson(h.slice(2));
     const [r, sub] = h.split(/-(.+)/);
-    ({ inicio: home, parcours, cours, fiches, practicar: () => practicar(sub), profe, perfil }[r] || home)();
+    const routes = { inicio: home, parcours, cours, fiches, practicar: () => practicar(sub), profe, perfil };
+    leave();
+    // Seules les vraies pages de l'appli sont acceptées (un lien piégé comme #constructor renvoie à l'accueil).
+    (Object.prototype.hasOwnProperty.call(routes, r) ? routes[r] : home)();
     renderTop();
   }
   addEventListener('hashchange', route);
