@@ -51,7 +51,7 @@
   function activity(xp) {
     const t = U.today();
     if (S.lastDay !== t) { S.streak = S.lastDay === yesterday() ? S.streak + 1 : 1; S.lastDay = t; }
-    S.xp += xp || 0;
+    Store.addXp(xp || 0);
     checkBadges();
     save();
   }
@@ -782,7 +782,7 @@
       '<h2 style="margin-top:26px">Réglages</h2><div class="card stack">' +
       '<div><label class="small mute" for="goal">Objectif quotidien</label><select class="f" id="goal" style="max-width:260px">' + [5, 10, 15, 20, 30].map(g => '<option value="' + g + '"' + (g === S.goal ? ' selected' : '') + '>' + g + ' minutes par jour</option>').join('') + '</select></div>' +
       (G.IN_CLAUDE ? '' : '<div><b>🔑 Clé Gemini (IA gratuite)</b><p class="small mute">Elle reste uniquement sur cet appareil. Pour l\'obtenir : <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com</a> › Get API key › Create API key. À coller sur chaque appareil (téléphone et PC).</p><div class="row"><input class="f" id="gk" type="password" autocomplete="off" spellcheck="false" placeholder="' + (G.Keys.get('gemini') ? '•••••••• (clé enregistrée)' : 'Colle ta clé ici') + '" style="flex:1 1 220px"><button class="btn sm" type="button" id="gks">Enregistrer</button>' + (G.Keys.get('gemini') ? '<button class="btn sm ghost" type="button" id="gkd">Retirer</button>' : '') + '</div><p class="small" id="gst">' + geminiStatus() + '</p></div>') +
-      '<div><b>Sauvegarde</b><p class="small mute" id="sync">' + syncText() + '</p>' + (Store.supabaseReady() ? (Store.uid ? '<button class="btn sm" type="button" id="so">Se déconnecter</button>' : '<div class="row"><input class="f" id="em" type="email" autocomplete="email" placeholder="Ton adresse e-mail" style="flex:1 1 220px"><button class="btn sm" type="button" id="si">Recevoir un lien de connexion</button></div><p class="small mute">Utilise la même adresse sur ton téléphone et ton PC : ta progression sera la même partout.</p>') : '') + '</div>' +
+      '<div><b>Sauvegarde</b><p class="small mute" id="sync">' + syncText() + '</p>' + (Store.supabaseReady() ? (Store.uid ? '<div class="row"><button class="btn sm" type="button" id="sn">🔄 Synchroniser maintenant</button><button class="btn sm ghost" type="button" id="so">Se déconnecter</button></div>' : '<div class="row"><input class="f" id="em" type="email" autocomplete="email" placeholder="Ton adresse e-mail" style="flex:1 1 220px"><button class="btn sm" type="button" id="si">Recevoir un code</button></div><div class="row" id="codebox" hidden style="margin-top:8px"><input class="f" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Code reçu par e-mail" style="flex:1 1 160px"><button class="btn sm ok" type="button" id="vc">Valider le code</button></div><p class="small mute">Utilise la même adresse sur ton téléphone et ton PC : ta progression sera la même partout. Tape le code reçu par e-mail ici (sur iPhone, c\'est la seule méthode qui marche dans l\'appli installée).</p>') : '') + '</div>' +
       '<details><summary><b>📱 Parler sur iPhone</b></summary><ol class="small"><li>Ouvre <b>Réglages › Général › Clavier › Claviers › Ajouter un clavier</b> et choisis <b>Español (España)</b>.</li><li>Vérifie que <b>Activer Dictée</b> est allumé (même écran, en bas).</li><li>Dans l\'appli, touche un champ de réponse, appuie sur 🌐 pour passer au clavier espagnol, puis sur 🎤 et parle.</li><li>Touche ▢ ou le clavier pour arrêter : ton texte apparaît et l\'appli le corrige.</li></ol><p class="small mute">La dictée du clavier est faite par ton iPhone, gratuitement. Le micro intégré à l\'appli ne fonctionne que sur ordinateur et Android (Chrome).</p></details>' +
       '<div class="small mute">Thème clair ou sombre : l\'appli suit automatiquement le réglage de ton téléphone ou de ton ordinateur.</div>' +
       '<div class="row"><button class="btn" type="button" id="retest">🧭 Repasser le test de niveau</button><button class="btn" type="button" id="exp">📋 Copier ma sauvegarde</button></div>' +
@@ -797,9 +797,17 @@
     if ($('#si')) $('#si').onclick = async () => {
       const em = $('#em').value.trim(); if (!/^\S+@\S+\.\S+$/.test(em)) return toast('Adresse e-mail invalide');
       $('#si').disabled = true;
-      try { await Store.signIn(em); toast('📧 Lien envoyé ! Ouvre-le sur cet appareil.'); $('#sync').textContent = '📧 Un lien de connexion a été envoyé à ' + em + '. Ouvre-le depuis cet appareil pour activer la synchronisation.'; }
+      try { await Store.signIn(em); toast('📧 E-mail envoyé !'); $('#sync').textContent = '📧 Un e-mail a été envoyé à ' + em + '. Tape le code qu\'il contient ci-dessous.'; $('#codebox').hidden = false; $('#code').focus(); }
       catch (e) { $('#si').disabled = false; toast('Envoi impossible : ' + (e.message || 'réessaie')); }
     };
+    if ($('#vc')) $('#vc').onclick = async () => {
+      const em = $('#em').value.trim(), c = $('#code').value.replace(/\D/g, '');
+      if (c.length < 6) return toast('Le code fait au moins 6 chiffres');
+      $('#vc').disabled = true;
+      try { await Store.verifyCode(em, c); toast('✅ Connecté : synchronisation activée'); perfil(); }
+      catch (e) { $('#vc').disabled = false; toast('Code refusé : ' + (e.message || 'réessaie')); }
+    };
+    if ($('#sn')) $('#sn').onclick = async () => { $('#sn').disabled = true; await Store.pull(); if ($('#sn')) $('#sn').disabled = false; toast(Store.synced === 'error' ? '⚠️ Synchro impossible' : '✅ Synchronisé'); };
     if ($('#so')) $('#so').onclick = async () => { await Store.signOut(); perfil(); };
     $('#retest').onclick = placement;
     $('#exp').onclick = () => { navigator.clipboard.writeText(JSON.stringify(S)).then(() => toast('Sauvegarde copiée ✓'), () => toast('Copie impossible ici')); };
@@ -822,8 +830,14 @@
     renderTop();
   }
   addEventListener('hashchange', route);
-  const syncText = () => G.IN_CLAUDE ? syncTextOld() : Store.uid ? (Store.synced === 'error' ? '⚠️ Synchronisation en erreur, ta progression reste gardée sur cet appareil.' : '☁️ Synchronisé avec ' + U.esc(Store.email || 'ton compte') + ' : même progression sur ton téléphone et ton PC.') : Store.supabaseReady() ? '📱 Progression gardée sur cet appareil. Connecte-toi avec ton e-mail pour la retrouver partout.' : '📱 Ta progression est enregistrée sur cet appareil.';
-  Store.onChange(() => { S = Store.state; route(); });
+  const syncText = () => G.IN_CLAUDE ? syncTextOld() : Store.uid ? (Store.synced === 'error' ? '⚠️ Synchronisation en erreur (' + U.esc(Store.lastError || '?') + '). Ta progression reste gardée sur cet appareil.' : '☁️ Synchronisé avec ' + U.esc(Store.email || 'ton compte') + ' : même progression sur ton téléphone et ton PC.' + (Store.lastSync ? ' Dernière synchro : ' + new Date(Store.lastSync).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + '.' : '')) : Store.supabaseReady() ? '📱 Progression gardée sur cet appareil. Connecte-toi avec ton e-mail pour la retrouver partout.' : '📱 Ta progression est enregistrée sur cet appareil.';
+  Store.onChange(ev => {
+    S = Store.state;
+    const el = $('#sync');
+    if (ev === 'sync') { if (el) el.innerHTML = syncText(); return; }
+    // Pendant un exercice, on met juste à jour les compteurs en haut (pour ne pas couper l'exercice).
+    if (activeScreen) renderTop(); else route();
+  });
 
   G.App = { showWriteFeedback, toast };
   renderTop();
@@ -833,5 +847,5 @@
   AI.init().then(() => { if (AI.ready && view.querySelector('.aioff') && !(view.querySelector('textarea') || {}).value) route(); });
   Voice.init();
   if (!G.IN_CLAUDE && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
-  Store.initCloud().then(ok => { const el = $('#sync'); if (el) el.textContent = syncText(); });
+  Store.initCloud().then(ok => { const el = $('#sync'); if (el) el.innerHTML = syncText(); });
 })(window);

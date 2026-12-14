@@ -93,7 +93,17 @@
 
   /* ---------------- Sauvegarde ---------------- */
   const LS = 'vamos-progress-v1';
+  /* Identifiant de cet appareil (téléphone, PC…) : sert à additionner les XP gagnés sur chaque appareil. */
+  const DEV = (() => {
+    try {
+      let d = localStorage.getItem('vamos-device');
+      if (!d || !/^[a-z0-9]{6,20}$/.test(d)) { d = 'd' + Math.random().toString(36).slice(2, 12); localStorage.setItem('vamos-device', d); }
+      return d;
+    } catch (e) { return 'dlocal'; }
+  })();
+  const sumXp = by => Math.round(Object.values(by || {}).reduce((a, b) => a + (Number(b) || 0), 0));
   const Store = {
+    lastError: '', lastSync: 0, polling: null,
     state: null, docRef: null, sb: null, uid: null, email: null, synced: 'local', listeners: [], timer: null, writing: false, pending: false,
     defaults() {
       return { v: 1, updated: 0, level: null, testDone: false, testScores: null, xp: 0, streak: 0, lastDay: null,
@@ -118,6 +128,8 @@
       out.testDone = o.testDone === true;
       out.testScores = null; if (o.testScores && typeof o.testScores === 'object') { out.testScores = {}; each(o.testScores, 20, (k, v) => { out.testScores[k] = num(v, 0, 1e6); }); }
       out.xp = Math.round(num(o.xp, 0, 1e9));
+      out.xpBy = {}; each(o.xpBy, 50, (k, v) => { if (/^[a-z0-9]{1,20}$/.test(k)) out.xpBy[k] = Math.round(num(v, 0, 1e9)); });
+      if (Object.keys(out.xpBy).length) out.xp = sumXp(out.xpBy);
       out.streak = Math.round(num(o.streak, 0, 1e5));
       out.lastDay = day(o.lastDay);
       out.goal = [5, 10, 15, 20, 30].includes(+o.goal) ? +o.goal : d.goal;
@@ -134,7 +146,37 @@
       let s = null;
       try { s = JSON.parse(localStorage.getItem(LS) || 'null'); } catch (e) {}
       this.state = this.sanitize(s);
+      // Ancienne sauvegarde : les XP déjà gagnés sont attribués à cet appareil.
+      if (!Object.keys(this.state.xpBy).length && this.state.xp) this.state.xpBy[DEV] = this.state.xp;
       return this.state;
+    },
+    addXp(n) {
+      n = Math.round(Number(n) || 0); if (!n) return;
+      const by = this.state.xpBy || (this.state.xpBy = {});
+      by[DEV] = (by[DEV] || 0) + n;
+      this.state.xp = sumXp(by);
+    },
+    /* Fusionne deux progressions (cet appareil + celle en ligne) sans rien perdre :
+       XP additionnés appareil par appareil, meilleures étoiles, badges cumulés, etc. */
+    mergeStates(L, R) {
+      const newer = (R.updated || 0) > (L.updated || 0) ? R : L;
+      const out = Object.assign({}, newer);
+      const by = {};
+      [L.xpBy, R.xpBy].forEach(x => Object.entries(x || {}).forEach(([k, v]) => { by[k] = Math.max(by[k] || 0, v); }));
+      if (!Object.keys(R.xpBy || {}).length && R.xp > sumXp(by)) by.legacy = (by.legacy || 0) + R.xp - sumXp(by);
+      out.xpBy = by; out.xp = sumXp(by);
+      if ((L.lastDay || '') > (R.lastDay || '')) { out.lastDay = L.lastDay; out.streak = L.streak; }
+      else if ((R.lastDay || '') > (L.lastDay || '')) { out.lastDay = R.lastDay; out.streak = R.streak; }
+      else out.streak = Math.max(L.streak, R.streak);
+      out.days = Object.assign({}, L.days); Object.entries(R.days).forEach(([k, v]) => { out.days[k] = Math.max(out.days[k] || 0, v); });
+      out.lessons = Object.assign({}, L.lessons); Object.entries(R.lessons).forEach(([k, v]) => { const a = out.lessons[k]; out.lessons[k] = !a ? v : { stars: Math.max(a.stars, v.stars), date: (a.date || '') > (v.date || '') ? a.date : v.date }; });
+      out.badges = Object.assign({}, R.badges, L.badges);
+      out.srs = Object.assign({}, L.srs); Object.entries(R.srs).forEach(([k, v]) => { const a = out.srs[k]; if (!a || v.box > a.box || (v.box === a.box && v.due > a.due)) out.srs[k] = v; });
+      out.stats = {}; Object.keys(L.stats).forEach(k => { out.stats[k] = Math.max(L.stats[k] || 0, R.stats[k] || 0); });
+      out.history = [...new Set([...(L.history || []), ...(R.history || [])])].slice(-200);
+      out.level = newer.level || L.level || R.level; out.testDone = L.testDone || R.testDone;
+      out.updated = Math.max(L.updated || 0, R.updated || 0);
+      return this.sanitize(out);
     },
     onChange(fn) { this.listeners.push(fn); },
     save() {
@@ -151,17 +193,35 @@
         const data = JSON.parse(JSON.stringify(this.state));
         if (this.docRef) await this.docRef.set(data);
         else { const { error } = await this.sb.from('progress').upsert({ user_id: this.uid, data, updated_at: new Date().toISOString() }); if (error) throw error; }
-        this.synced = 'cloud';
-      } catch (e) { this.synced = 'error'; }
+        this.synced = 'cloud'; this.lastError = ''; this.lastSync = Date.now();
+      } catch (e) { this.synced = 'error'; this.lastError = (e && (e.message || e.code)) || 'erreur inconnue'; }
       this.writing = false;
       if (this.pending) { this.pending = false; this.push(); }
     },
     merge(remote) {
-      if (remote && (remote.updated || 0) > (this.state.updated || 0)) {
-        this.state = this.sanitize(JSON.parse(JSON.stringify(remote)));
-        try { localStorage.setItem(LS, JSON.stringify(this.state)); } catch (e) {}
+      if (!remote) return this.push();
+      const R = this.sanitize(JSON.parse(JSON.stringify(remote)));
+      const before = JSON.stringify(this.state);
+      const merged = this.mergeStates(this.state, R);
+      const now = JSON.stringify(merged);
+      if (now !== before) {
+        this.state = merged;
+        try { localStorage.setItem(LS, now); } catch (e) {}
         this.listeners.forEach(f => f('remote'));
-      } else if ((this.state.updated || 0) > ((remote && remote.updated) || 0)) { this.push(); }
+      }
+      if (now !== JSON.stringify(R)) this.push();
+    },
+    /* Va chercher les nouveautés quand on revient sur l'appli, et envoie tout de suite quand on la quitte. */
+    watch() {
+      if (this.polling) return;
+      const vis = () => document.visibilityState === 'visible';
+      document.addEventListener('visibilitychange', () => {
+        if (!this.uid) return;
+        if (vis()) this.pull();
+        else if (this.timer) { clearTimeout(this.timer); this.timer = null; this.push(); }
+      });
+      addEventListener('focus', () => { if (this.uid && Date.now() - this.lastSync > 5000) this.pull(); });
+      this.polling = setInterval(() => { if (this.uid && vis()) this.pull(); }, 60000);
     },
     supabaseReady() { return !IN_CLAUDE && !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY && G.supabase); },
     async initCloud() {
@@ -179,6 +239,7 @@
             }, 0);
           });
         }
+        this.watch();
         const { data } = await this.sb.auth.getSession();
         if (data && data.session) { this.uid = data.session.user.id; this.email = data.session.user.email; await this.pull(); return true; }
         return false;
@@ -188,9 +249,17 @@
       try {
         const { data, error } = await this.sb.from('progress').select('data').eq('user_id', this.uid).maybeSingle();
         if (error) throw error;
-        this.synced = 'cloud';
-        if (data && data.data) this.merge(data.data); else if (this.state.updated) this.push();
-      } catch (e) { this.synced = 'error'; }
+        this.synced = 'cloud'; this.lastError = ''; this.lastSync = Date.now();
+        if (data && data.data) this.merge(data.data); else this.push();
+      } catch (e) { this.synced = 'error'; this.lastError = (e && (e.message || e.code)) || 'erreur inconnue'; }
+      this.listeners.forEach(f => f('sync'));
+    },
+    /* Connexion par code à 6 chiffres reçu par e-mail : indispensable sur iPhone quand l'appli est
+       installée sur l'écran d'accueil (le lien de l'e-mail s'ouvre dans Safari, pas dans l'appli). */
+    async verifyCode(email, code) {
+      const { data, error } = await this.sb.auth.verifyOtp({ email, token: code, type: 'email' });
+      if (error) throw error;
+      if (data && data.session) { this.uid = data.session.user.id; this.email = data.session.user.email; await this.pull(); }
     },
     async signIn(email) {
       const { error } = await this.sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
