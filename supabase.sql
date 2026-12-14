@@ -13,6 +13,11 @@ alter table public.progress enable row level security;
 
 -- Les visiteurs non connectés (rôle « anon ») n'ont aucun droit sur la table.
 revoke all on public.progress from anon;
+-- Les comptes connectés peuvent lire, créer et modifier (jamais supprimer) ; les règles RLS ci-dessous
+-- limitent ensuite chacun à SA ligne. Sans cette ligne, les nouveaux projets Supabase refusent tout accès
+-- (erreur « permission denied for table progress ») et la synchro ne marche pas.
+revoke all on public.progress from authenticated;
+grant select, insert, update on public.progress to authenticated;
 
 drop policy if exists "lire sa progression" on public.progress;
 create policy "lire sa progression" on public.progress
