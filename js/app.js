@@ -91,7 +91,9 @@
   function setNav(r) { document.querySelectorAll('.nav a').forEach(a => a.classList.toggle('on', a.dataset.r === r)); }
   function page(html, nav) { Voice.stop(); activeScreen = false; current = null; view.innerHTML = html; setNav(nav); view.scrollTop = 0; scrollTo(0, 0); bindSay(view); }
   function bindSay(el) { el.querySelectorAll('[data-say]').forEach(b => b.onclick = e => { e.stopPropagation(); Voice.say(b.dataset.say).catch(() => {}); }); }
-  const back = (label, hash) => '<button class="btn ghost sm" type="button" onclick="location.hash=\'' + hash + '\'">← ' + label + '</button>';
+  const back = (label, hash) => '<button class="btn ghost sm" type="button" data-go="' + U.esc(hash) + '">← ' + label + '</button>';
+  // Boutons « Retour » : un seul écouteur pour toute l'appli (pas de code JavaScript écrit dans le HTML, ce qui permet une politique de sécurité stricte).
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-go]'); if (b) location.hash = b.dataset.go; });
   const KBD = '📱 Sur iPhone, utilise la touche 🎤 de ton clavier pour dicter tes réponses (clavier Español, voir Profil › Parler sur iPhone). Ou écris-les.';
   const aiOff = () => G.IN_CLAUDE ? '<div class="card small aioff">🤖 L\'IA n\'est pas disponible dans cette vue. Ouvre l\'appli depuis ton compte claude.ai (connecté) pour utiliser le professeur et la conversation.</div>' : '<div class="card small aioff">🤖 Pour activer le prof IA et les conversations, colle ta clé Gemini gratuite dans <a href="#perfil">Profil › Clé Gemini</a>.</div>';
   /* Mini-mise en forme sûre des réponses de l'IA */
@@ -784,7 +786,7 @@
     if ($('#so')) $('#so').onclick = async () => { await Store.signOut(); perfil(); };
     $('#retest').onclick = placement;
     $('#exp').onclick = () => { navigator.clipboard.writeText(JSON.stringify(S)).then(() => toast('Sauvegarde copiée ✓'), () => toast('Copie impossible ici')); };
-    $('#doimp').onclick = () => { try { const o = JSON.parse($('#imp').value); if (!o || typeof o !== 'object' || !('xp' in o)) throw 0; Store.state = S = Object.assign(Store.defaults(), o); save(); toast('Sauvegarde restaurée ✓'); perfil(); } catch (e) { toast('Ce texte n\'est pas une sauvegarde valide'); } };
+    $('#doimp').onclick = () => { try { const o = JSON.parse($('#imp').value); if (!o || typeof o !== 'object' || !('xp' in o)) throw 0; Store.state = S = Store.sanitize(o); save(); toast('Sauvegarde restaurée ✓'); perfil(); } catch (e) { toast('Ce texte n\'est pas une sauvegarde valide'); } };
     let armed = false;
     $('#reset').onclick = () => { if (!armed) { armed = true; $('#reset').textContent = 'Confirmer : tout effacer ?'; return; } Store.state = S = Store.defaults(); save(); toast('Progression effacée'); perfil(); };
   }

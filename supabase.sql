@@ -3,20 +3,28 @@
 create table if not exists public.progress (
   user_id uuid primary key references auth.users (id) on delete cascade,
   data jsonb not null default '{}'::jsonb,
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  -- Limite de taille (≈ 500 Ko) : empêche quelqu'un de remplir ta base gratuite avec des données géantes.
+  constraint progress_taille_max check (pg_column_size(data) < 500000)
 );
 
 -- Sécurité : chacun ne voit et ne modifie que SA ligne.
 alter table public.progress enable row level security;
 
+-- Les visiteurs non connectés (rôle « anon ») n'ont aucun droit sur la table.
+revoke all on public.progress from anon;
+
 drop policy if exists "lire sa progression" on public.progress;
 create policy "lire sa progression" on public.progress
-  for select using (auth.uid() = user_id);
+  for select to authenticated using ((select auth.uid()) = user_id);
 
 drop policy if exists "créer sa progression" on public.progress;
 create policy "créer sa progression" on public.progress
-  for insert with check (auth.uid() = user_id);
+  for insert to authenticated with check ((select auth.uid()) = user_id);
 
 drop policy if exists "modifier sa progression" on public.progress;
 create policy "modifier sa progression" on public.progress
-  for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+  for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+
+-- Pas de règle « delete » : personne ne peut effacer de ligne depuis l'appli
+-- (la ligne disparaît seulement si le compte est supprimé).

@@ -2,6 +2,10 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<!-- Sécurité : liste des seules sources que la page a le droit de charger ou de contacter.
+     Bloque tout script venu d'ailleurs (protection contre le vol de la clé Gemini). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self' https://generativelanguage.googleapis.com wss://generativelanguage.googleapis.com https://*.supabase.co wss://*.supabase.co; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Polis moi la glotte</title>
 <meta name="claude:search" content="Application d'apprentissage de l'espagnol de A1 à C2, pensée pour l'épreuve facultative du BTS SIO. On y passe un test de niveau CECRL, on suit des cours et des fiches de révision colorées, on fait des exercices ludiques façon Duolingo et on s'entraîne à l'oral avec un professeur IA. Interface colorée avec parcours, points d'expérience, série de jours et badges.">
